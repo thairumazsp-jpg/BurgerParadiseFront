@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Burger Paradise - Inventario</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800">
+
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+
+        // COMPONENTE 1: Banner de Alertas
+        function NotificacionBanner({ mensaje, tipo }) {
+            const estilosTipo = tipo === 'exito' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white';
+            return (
+                <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-xl shadow-lg font-semibold animate-fadeIn ${estilosTipo}`}>
+                    📢 {mensaje}
+                </div>
+            );
+        }
+
+        // COMPONENTE 2: Fila Individual de la Tabla
+        function FilaProducto({ producto, onEliminar }) {
+            const formatCurrency = (value) => {
+                return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
+            };
+            return (
+                <tr className="hover:bg-slate-50 transition-colors border-b border-slate-100">
+                    <td className="px-6 py-4 font-mono text-xs text-slate-400">#{producto.id.toString().slice(-4)}</td>
+                    <td className="px-6 py-4 font-semibold text-slate-800">{producto.nombre}</td>
+                    <td className="px-6 py-4 font-medium text-slate-600">{formatCurrency(producto.precio)}</td>
+                    <td className="px-6 py-4">
+                        <span className={`px-2 py-1 rounded-md text-xs font-bold ${producto.stock <= 5 ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+                            {producto.stock} uds
+                        </span>
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                        <button onClick={() => onEliminar(producto.id)} className="text-red-500 hover:text-red-700 font-medium hover:underline">
+                            🗑️ Eliminar
+                        </button>
+                    </td>
+                </tr>
+            );
+        }
+
+        // COMPONENTE 3: Tabla de Existencias
+        function TablaInventario({ listaProductos, onEliminar }) {
+            if (listaProductos.length === 0) {
+                return <div className="text-center py-8 text-slate-400 font-medium">⚠️ No hay productos registrados.</div>;
+            }
+            return (
+                <div className="overflow-x-auto rounded-lg border border-slate-200">
+                    <table className="w-full text-left border-collapse bg-white">
+                        <thead>
+                            <tr className="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider font-semibold">
+                                <th className="px-6 py-3.5">ID</th>
+                                <th className="px-6 py-3.5">Descripción</th>
+                                <th className="px-6 py-3.5">Precio</th>
+                                <th className="px-6 py-3.5">Stock</th>
+                                <th className="px-6 py-3.5 text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {listaProductos.map(prod => (
+                                <FilaProducto key={prod.id} producto={prod} onEliminar={onEliminar} />
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            );
+        }
+
+        // COMPONENTE 4: Formulario de Registro
+        function FormularioProducto({ onGuardar }) {
+            const [nombre, setNombre] = React.useState('');
+            const [precio, setPrecio] = React.useState('');
+            const [stock, setStock] = React.useState('');
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!nombre.trim() || !precio || !stock) {
+                    alert('Por favor, diligencie todos los campos obligatorios.');
+                    return;
+                }
+                onGuardar({ nombre: nombre.trim(), precio: Number(precio), stock: Number(stock) });
+                setNombre(''); setPrecio(''); setStock('');
+            };
+
+            return (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                        <label className="block text-sm font-medium text-slate-600 mb-1">Nombre del Alimento / Combo *</label>
+                        <input type="text" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Ej. Hamburguesa Doble Carne" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-sm font-medium text-slate-600 mb-1">Precio ($ COP) *</label>
+                            <input type="number" value={precio} onChange={e => setPrecio(e.target.value)} placeholder="Ej. 18500" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-600 mb-1">Cantidad en Stock *</label>
+                            <input type="number" value={stock} onChange={e => setStock(e.target.value)} placeholder="Ej. 20" className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+                        </div>
+                    </div>
+                    <button type="submit" className="w-full mt-4 bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 px-4 rounded-lg shadow transition-all">
+                        💾 Guardar en Inventario
+                    </button>
+                </form>
+            );
+        }
+
+        // ORQUESTADOR MAESTRO (Navegación e Interacción de Pestañas)
+        function App() {
+            const [productos, setProductos] = React.useState([
+                { id: 1, nombre: 'Burger Paradise Clásica', precio: 18500, stock: 25 },
+                { id: 2, nombre: 'Combo Mega Paradise + Papas', precio: 27900, stock: 4 }
+            ]);
+            const [vistaActual, setVistaActual] = React.useState('inventario');
+            const [alerta, setAlerta] = React.useState({ visible: false, mensaje: '', tipo: '' });
+
+            const mostrarNotificacion = (mensaje, tipo) => {
+                setAlerta({ visible: true, mensaje, tipo });
+                setTimeout(() => setAlerta({ visible: false, mensaje: '', tipo: '' }), 3000);
+            };
+
+            const agregarProducto = (nuevo) => {
+                setProductos([...productos, { ...nuevo, id: Date.now() }]);
+                mostrarNotificacion('¡Producto gastronómico registrado con éxito!', 'exito');
+                setVistaActual('inventario');
+            };
+
+            const eliminarProducto = (id) => {
+                if (window.confirm('¿Está seguro de eliminar este producto?')) {
+                    setProductos(productos.filter(p => p.id !== id));
+                    mostrarNotificacion('Producto eliminado del inventario.', 'advertencia');
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50">
+                    <header className="bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-md p-5 text-center">
+                        <h1 className="text-3xl font-extrabold tracking-wider">🍔 BURGER PARADISE</h1>
+                        <p className="text-sm opacity-90 mt-1">Panel de Control de Inventario y Ventas (Front-End)</p>
+                    </header>
+
+                    <nav className="flex justify-center bg-white border-b border-slate-200 shadow-sm">
+                        <button onClick={() => setVistaActual('inventario')} className={`px-6 py-3 font-semibold transition-all ${vistaActual === 'inventario' ? 'border-b-4 border-orange-600 text-orange-600' : 'text-slate-500 hover:text-orange-500'}`}>
+                            📦 Ver Inventario
+                        </button>
+                        <button onClick={() => setVistaActual('registro')} className={`px-6 py-3 font-semibold transition-all ${vistaActual === 'registro' ? 'border-b-4 border-orange-600 text-orange-600' : 'text-slate-500 hover:text-orange-500'}`}>
+                            ➕ Registrar Producto
+                        </button>
+                    </nav>
+
+                    {alerta.visible && <NotificacionBanner mensaje={alerta.mensaje} tipo={alerta.tipo} />}
+
+                    <main className="max-w-4xl mx-auto p-6 mt-4">
+                        {vistaActual === 'inventario' ? (
+                            <div className="bg-white p-6 rounded-xl shadow-md border border-slate-100 animate-fadeIn">
+                                <h2 className="text-xl font-bold text-slate-700 mb-4">📋 Listado de Existencias Actuales</h2>
+                                <TablaInventario listaProductos={productos} onEliminar={eliminarProducto} />
+                            </div>
+                        ) : (
+                            <div className="bg-white p-6 rounded-xl shadow-md border border-slate-100 animate-fadeIn">
+                                <h2 className="text-xl font-bold text-slate-700 mb-4">🍔 Alta de Nuevos Productos</h2>
+                                <FormularioProducto onGuardar={agregarProducto} />
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        }
+
+        // Renderizado Final en el DOM
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
